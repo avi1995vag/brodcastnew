@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Broadcast Display - Main Screen</title>
+    <link href="https://fonts.googleapis.com/css2?family=Anek+Kannada:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #0078D4; --dark-bg-1: #1a2333;
+            --dark-bg-2: #111827; --border-color: #005a9e;
+            --text-color: #ffffff; --logo-text-color: #ffffff;
+            --layout-split: 30%;
+        }
+
+        /* --- Base & Layout --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; overflow: hidden; }
+        body { font-family: 'Anek Kannada', sans-serif; background: var(--dark-bg-2); color: var(--text-color); }
+
+        .news-container { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; position: relative; }
+        #particle-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: var(--dark-bg-2); }
+        #transitionVideo { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 2000; object-fit: cover; display: none; pointer-events: none; }
+
+        /* --- Header & Ticker --- */
+        .top-header, .bottom-ticker { background: var(--dark-bg-2); padding: 15px 40px; z-index: 10; position: relative; overflow: hidden; }
+        .top-header { border-bottom: 3px solid var(--primary-color); }
+        .bottom-ticker { border-top: 3px solid var(--primary-color); display: flex; justify-content: center; align-items: center; }
+        .header-content { display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 2; }
+        .header-left { display: flex; align-items: center; gap: 25px; flex-shrink: 1; min-width: 0; }
+        .text-reveal-wrapper { overflow: hidden; }
+        .animate-reveal { transform: translateY(0) !important; }
+        .news-logo, .news-subtitle, #tickerLine { transform: translateY(110%); transition: transform 0.5s cubic-bezier(0.2, 1, 0.3, 1); }
+        .news-logo { background: var(--primary-color); padding: 5px 20px; font-weight: 800; letter-spacing: 2px; border-radius: 8px; color: var(--logo-text-color); white-space: nowrap; }
+        .news-subtitle { font-weight: 700; text-transform: uppercase; letter-spacing: 2px; text-shadow: 1px 1px 3px rgba(0,0,0,0.5); white-space: nowrap; }
+        #tickerLine { font-weight: 700; letter-spacing: 1px; white-space: nowrap; }
+        .time-display { font-size: 16px; font-weight: 600; padding: 8px 15px; background: rgba(0, 0, 0, 0.3); border-radius: 8px; flex-shrink: 0; }
+        .bar-background { position: absolute; top:0; left:0; width: 100%; height: 100%; object-fit: cover; z-index: 0; opacity: 0.3; }
+        .bar-background::after { content:''; position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.4); z-index:1; }
+
+        /* --- Main Content --- */
+        .main-content { overflow: hidden; position: relative; display: grid; grid-template-columns: var(--layout-split) 1fr; }
+        .anchor-placeholder { background: linear-gradient(160deg, var(--dark-bg-1) 0%, var(--dark-bg-2) 100%); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; color: rgba(255,255,255,0.1); border-right: 3px solid var(--border-color); }
+        .main-media-section { background: #000; position: relative; z-index: 5; }
+        #mediaContainer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        #mediaContainer img, #mediaContainer video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.8s ease-in-out; }
+        #mediaContainer .visible { opacity: 1; }
+
+        /* Connection Status */
+        .connection-status { position: fixed; top: 10px; right: 10px; padding: 8px 15px; background: rgba(0,0,0,0.7); border-radius: 20px; font-size: 12px; z-index: 9999; display: flex; align-items: center; gap: 8px; }
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #00c853; animation: pulse 2s infinite; }
+        .status-dot.disconnected { background: #ff1744; animation: none; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+    <div class="connection-status">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Connecting...</span>
+    </div>
+
+    <div id="particle-canvas"></div>
+    <video id="transitionVideo"></video>
+
+    <div class="news-container">
+        <!-- Header -->
+        <div class="top-header">
+            <video class="bar-background" id="headerBgVideo" muted loop autoplay playsinline></video>
+            <div class="header-content">
+                <div class="header-left">
+                    <div class="text-reveal-wrapper"><div class="news-logo" id="headerTitle">BREAKING NEWS</div></div>
+                    <div class="text-reveal-wrapper"><div class="news-subtitle" id="headerSubtitle">LIVE COVERAGE</div></div>
+                </div>
+                <div class="time-display"><span id="currentTime">00:00:00</span></div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="anchor-placeholder">[ ANCHOR FEED ]</div>
+            <div class="main-media-section"><div id="mediaContainer"></div></div>
+        </div>
+
+        <!-- Ticker -->
+        <div class="bottom-ticker">
+            <video class="bar-background" id="tickerBgVideo" muted loop autoplay playsinline></video>
+            <div class="text-reveal-wrapper" style="position: relative; z-index: 2;"><div id="tickerLine">Ticker text will appear here</div></div>
+        </div>
+    </div>
+
+    <script>
+    // --- BROADCAST CHANNEL SETUP ---
+    const broadcastChannel = new BroadcastChannel('broadcast_control');
+    let connectionTimeout;
+    
+    // --- STATE & GLOBAL VARS ---
+    let newsSets = [];
+    let liveState = { set: 0, slide: 0, timer: null };
+    let transitionVideoSrc = '';
+    let transitionWipePoint = 0.5;
+    let slideDuration = 8000;
+
+    // --- DOM ELEMENT CACHE ---
+    const DOMElements = {
+        headerTitle: document.getElementById('headerTitle'),
+        headerSubtitle: document.getElementById('headerSubtitle'),
+        tickerLine: document.getElementById('tickerLine'),
+        mediaContainer: document.getElementById('mediaContainer'),
+        headerBgVideo: document.getElementById('headerBgVideo'),
+        tickerBgVideo: document.getElementById('tickerBgVideo'),
+        transitionVideo: document.getElementById('transitionVideo'),
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText')
+    };
+    
+    // --- CONNECTION STATUS ---
+    function updateConnectionStatus(connected) {
+        if (connected) {
+            DOMElements.statusDot.classList.remove('disconnected');
+            DOMElements.statusText.textContent = 'Connected to Control';
+        } else {
+            DOMElements.statusDot.classList.add('disconnected');
+            DOMElements.statusText.textContent = 'Waiting for Control...';
+        }
+    }
+
+    function resetConnectionTimeout() {
+        clearTimeout(connectionTimeout);
+        updateConnectionStatus(true);
+        connectionTimeout = setTimeout(() => updateConnectionStatus(false), 5000);
+    }
+
+    // --- INITIALIZATION ---
+    function initialize() {
+        // Default data (10 sets with 5 slides each)
+        for (let i = 0; i < 10; i++) {
+            const slides = Array.from({ length: 5 }, (_, j) => ({
+                headerTitle: `Title ${j+1}`,
+                headerSubtitle: `Subtitle for Story ${i+1}`,
+                tickerLine: `This is the ticker for slide ${j+1} of set ${i+1}.`,
+                mediaSrc: `https://picsum.photos/800/600?random=${i*5+j}`,
+                mediaName: `Default Image ${j+1}`
+            }));
+            newsSets.push({ slides });
+        }
+        
+        createMediaElements();
+        updateDisplay(0, 0, true);
+        updateTime();
+        setInterval(updateTime, 1000);
+        
+        // Request initial state from control panel
+        broadcastChannel.postMessage({ type: 'REQUEST_STATE' });
+        updateConnectionStatus(false);
+    }
+
+    function createMediaElements() {
+        DOMElements.mediaContainer.innerHTML = Array.from({ length: 2 }, () => 
+            `<img src=""><video src="" muted loop autoplay playsinline></video>`
+        ).join('');
+    }
+
+    // --- DISPLAY LOGIC ---
+    function adjustFontSize(element, container) {
+        let fontSize = 48;
+        element.style.fontSize = fontSize + 'px';
+        while ((element.scrollWidth > container.clientWidth - 20) && fontSize > 10) {
+            fontSize--;
+            element.style.fontSize = fontSize + 'px';
+        }
+    }
+
+    function updateText(element, newText, autoSize = false, container = null) {
+        if (element.textContent === newText) {
+            if (!element.classList.contains('animate-reveal')) element.classList.add('animate-reveal');
+            return;
+        }
+        element.classList.remove('animate-reveal');
+        setTimeout(() => {
+            element.textContent = newText;
+            if (autoSize) adjustFontSize(element, container);
+            element.classList.add('animate-reveal');
+        }, 50);
+    }
+    
+    function updateDisplay(setIndex, slideIndex, isInitialLoad = false) {
+        const slide = newsSets[setIndex].slides[slideIndex];
+        const updateActions = () => {
+            updateText(DOMElements.headerTitle, slide.headerTitle, true, DOMElements.headerTitle.parentElement.parentElement);
+            updateText(DOMElements.headerSubtitle, slide.headerSubtitle, true, DOMElements.headerSubtitle.parentElement.parentElement);
+            updateText(DOMElements.tickerLine, slide.tickerLine, true, DOMElements.tickerLine.parentElement.parentElement);
+        };
+        
+        if (isInitialLoad) {
+            updateActions();
+            setTimeout(() => {
+                [DOMElements.headerTitle, DOMElements.headerSubtitle, DOMElements.tickerLine]
+                    .forEach(el => el.classList.add('animate-reveal'));
+            }, 50);
+        } else {
+            updateActions();
+        }
+
+        const isImage = slide.mediaSrc.match(/\.(jpeg|jpg|gif|png|webp|svg)$/i) || !slide.mediaSrc.includes('.');
+        const mediaElements = DOMElements.mediaContainer.querySelectorAll(isImage ? 'img' : 'video');
+        const visibleEl = Array.from(mediaElements).find(el => el.classList.contains('visible')) || mediaElements[0];
+        const hiddenEl = Array.from(mediaElements).find(el => !el.classList.contains('visible')) || mediaElements[1];
+        
+        if (hiddenEl.src !== slide.mediaSrc) hiddenEl.src = slide.mediaSrc;
+        if (!isImage) hiddenEl.play().catch(e => {});
+        
+        visibleEl.classList.remove('visible');
+        hiddenEl.classList.add('visible');
+    }
+
+    // --- TRANSITION LOGIC ---
+    function transitionToSet(setIndex) {
+        if (liveState.set === setIndex && liveState.timer) return;
+        clearInterval(liveState.timer);
+
+        if (transitionVideoSrc) {
+            DOMElements.transitionVideo.style.display = 'block';
+            DOMElements.transitionVideo.currentTime = 0;
+            DOMElements.transitionVideo.play();
+            setTimeout(() => {
+                liveState.set = setIndex;
+                liveState.slide = 0;
+                updateDisplay(liveState.set, liveState.slide, true);
+                startAutoSlide();
+            }, transitionWipePoint * 1000);
+        } else {
+            liveState.set = setIndex;
+            liveState.slide = 0;
+            updateDisplay(liveState.set, liveState.slide, true);
+            startAutoSlide();
+        }
+    }
+    
+    function startAutoSlide() {
+        clearInterval(liveState.timer);
+        liveState.timer = setInterval(() => {
+            liveState.slide = (liveState.slide + 1) % 5;
+            updateDisplay(liveState.set, liveState.slide);
+        }, slideDuration);
+    }
+
+    // --- THEME LOGIC ---
+    function setTheme(themeData) {
+        Object.entries(themeData).forEach(([key, value]) => 
+            document.documentElement.style.setProperty(key, value)
+        );
+    }
+
+    function updateTime() {
+        document.getElementById('currentTime').textContent = 
+            new Date().toLocaleTimeString('en-US', { hour12: false });
+    }
+
+    // --- BROADCAST CHANNEL MESSAGE HANDLER ---
+    broadcastChannel.onmessage = (event) => {
+        const { type, data } = event.data;
+        resetConnectionTimeout();
+        
+        switch(type) {
+            case 'FULL_STATE':
+                newsSets = data.newsSets;
+                slideDuration = data.slideDuration;
+                transitionVideoSrc = data.transitionVideoSrc;
+                transitionWipePoint = data.transitionWipePoint;
+                if (data.transitionVideoSrc) {
+                    DOMElements.transitionVideo.src = data.transitionVideoSrc;
+                }
+                console.log('Received full state from control panel');
+                break;
+                
+            case 'UPDATE_SET':
+                newsSets[data.setIndex] = data.setData;
+                break;
+                
+            case 'GO_LIVE':
+                transitionToSet(data.setIndex);
+                break;
+                
+            case 'UPDATE_THEME':
+                setTheme(data.theme);
+                break;
+                
+            case 'UPDATE_LAYOUT':
+                document.documentElement.style.setProperty('--layout-split', data.layoutSplit + '%');
+                break;
+                
+            case 'UPDATE_SLIDE_DURATION':
+                slideDuration = data.duration;
+                if (liveState.timer) startAutoSlide();
+                break;
+                
+            case 'UPDATE_HEADER_BG':
+                DOMElements.headerBgVideo.src = data.src;
+                break;
+                
+            case 'UPDATE_TICKER_BG':
+                DOMElements.tickerBgVideo.src = data.src;
+                break;
+                
+            case 'UPDATE_TRANSITION_VIDEO':
+                transitionVideoSrc = data.src;
+                transitionWipePoint = data.wipePoint;
+                DOMElements.transitionVideo.src = data.src;
+                break;
+                
+            case 'PING':
+                broadcastChannel.postMessage({ type: 'PONG' });
+                break;
+        }
+    };
+
+    // --- EVENT LISTENERS ---
+    DOMElements.transitionVideo.addEventListener('ended', () => 
+        DOMElements.transitionVideo.style.display = 'none'
+    );
+
+    document.addEventListener('DOMContentLoaded', initialize);
+
+    // --- PARTICLE BACKGROUND ---
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    let pA;
+    
+    function initP() {
+        pA = [];
+        let n = (canvas.height * canvas.width) / 9e3;
+        for(let i = 0; i < n; i++) {
+            let s = Math.random() * 2 + 1,
+                x = Math.random() * innerWidth,
+                y = Math.random() * innerHeight,
+                dX = Math.random() * .4 - .2,
+                dY = Math.random() * .4 - .2;
+            pA.push({x, y, dX, dY, s});
+        }
+    }
+    
+    function animP() {
+        requestAnimationFrame(animP);
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        const particleColor = getComputedStyle(document.documentElement)
+            .getPropertyValue('--primary-color') + '40';
+        for(let p of pA) {
+            if(p.x > canvas.width || p.x < 0) p.dX = -p.dX;
+            if(p.y > canvas.height || p.y < 0) p.dY = -p.dY;
+            p.x += p.dX;
+            p.y += p.dY;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2);
+            ctx.fillStyle = particleColor;
+            ctx.fill();
+        }
+    }
+    
+    window.addEventListener('resize', () => {
+        canvas.width = innerWidth;
+        canvas.height = innerHeight;
+        initP();
+    });
+    
+    initP();
+    animP();
+    </script>
+</body>
+</html>

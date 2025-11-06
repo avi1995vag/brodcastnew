@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Broadcast Control Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Anek+Kannada:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #0078D4;
+            --dark-bg-1: #1a2333;
+            --dark-bg-2: #111827;
+            --border-color: #005a9e;
+            --text-color: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Anek Kannada', sans-serif;
+            background: var(--dark-bg-2);
+            color: var(--text-color);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .control-header {
+            text-align: center;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--border-color) 100%);
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .control-header h1 {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .connection-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #00c853;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.disconnected {
+            background: #ff1744;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 25px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .panel {
+            background: rgba(26, 35, 51, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .panel h3 {
+            margin-bottom: 25px;
+            font-size: 20px;
+            text-transform: uppercase;
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .panel fieldset {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .panel legend {
+            color: var(--primary-color);
+            font-weight: 700;
+            padding: 0 10px;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .control-group input,
+        .control-group select,
+        .control-group textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            font-family: inherit;
+        }
+
+        .control-group input[type="range"] {
+            padding: 0;
+        }
+
+        .control-group textarea {
+            min-height: 150px;
+            resize: vertical;
+            font-family: monospace;
+            white-space: pre;
+        }
+
+        .rundown-list {
+            list-style: none;
+        }
+
+        .rundown-list li {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .rundown-list li:hover {
+            background: rgba(0, 120, 212, 0.2);
+        }
+
+        .rundown-list li.active {
+            background: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .go-live-btn {
+            background: #00c853;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            transition: all 0.2s;
+        }
+
+        .go-live-btn:hover {
+            background: #00e676;
+            transform: scale(1.05);
+        }
+
+        .media-file-list {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 5px;
+        }
+
+        .media-file-list p {
+            margin: 4px 0;
+        }
+
+        .broadcast-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, var(--primary-color), var(--border-color));
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.2s;
+        }
+
+        .broadcast-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 120, 212, 0.4);
+        }
+
+        .range-value {
+            display: inline-block;
+            margin-left: 10px;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .info-box {
+            background: rgba(0, 120, 212, 0.1);
+            border-left: 4px solid var(--primary-color);
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .info-box strong {
+            color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="control-header">
+        <h1>🎬 BROADCAST CONTROL PANEL</h1>
+        <div class="connection-status">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">Connecting to Display...</span>
+        </div>
+    </div>
+
+    <div class="controls-grid">
+        <!-- Styles & Theme Panel -->
+        <div class="panel">
+            <h3>🎨 Styles & Branding</h3>
+            <fieldset>
+                <legend>Layout & Theme</legend>
+                <div class="control-group">
+                    <label>Anchor Panel Width: <span class="range-value" id="layoutValue">30%</span></label>
+                    <input type="range" id="layoutSplit" value="30" min="20" max="50">
+                </div>
+                <div class="control-group">
+                    <label>Color Theme</label>
+                    <select id="themeSelector">
+                        <option value="blue">Professional Blue</option>
+                        <option value="red">Breaking News Red</option>
+                        <option value="tech">Modern Tech</option>
+                        <option value="light">Clean & Light</option>
+                    </select>
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>Global Backgrounds</legend>
+                <div class="control-group">
+                    <label>Header Background Media</label>
+                    <input type="file" id="headerBgUpload" accept="image/*,video/*">
+                </div>
+                <div class="control-group">
+                    <label>Ticker Background Media</label>
+                    <input type="file" id="tickerBgUpload" accept="image/*,video/*">
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>Transitions</legend>
+                <div class="control-group">
+                    <label>Custom Wipe/Stinger Video</label>
+                    <input type="file" id="transitionVideoUpload" accept="video/*">
+                </div>
+                <div class="control-group">
+                    <label>Wipe Point: <span class="range-value" id="wipeValue">0.5s</span></label>
+                    <input type="range" id="wipePoint" value="0.5" step="0.1" min="0" max="3">
+                </div>
+            </fieldset>
+            <button class="broadcast-btn" onclick="broadcastFullState()">📡 Sync All Settings to Display</button>
+        </div>
+
+        <!-- Rundown Management Panel -->
+        <div class="panel">
+            <h3>📰 Rundown Sets</h3>
+            <fieldset>
+                <legend>Set List</legend>
+                <ul class="rundown-list" id="rundownListUI"></ul>
+                <div class="control-group">
+                    <label>Auto-Slide Duration: <span class="range-value" id="durationValue">8s</span></label>
+                    <input type="number" id="slideDuration" value="8" min="2">
+                </div>
+            </fieldset>
+            <div class="info-box">
+                <strong>How to use:</strong><br>
+                • Click a set to edit it<br>
+                • Click "GO LIVE" to broadcast that set<br>
+                • Changes sync automatically to display
+            </div>
+        </div>
+
+        <!-- Set Editor Panel -->
+        <div class="panel" style="grid-column: 1 / -1;">
+            <h3>✏️ Edit Set <span id="currentSetId">1</span></h3>
+            <fieldset>
+                <legend>Content Editor</legend>
+                <div class="control-group">
+                    <label>Bulk Text (Title, Subtitle, Ticker - 3 lines per slide, separate slides with ---)</label>
+                    <textarea id="bulkTextEditor" placeholder="Header Title&#10;Header Subtitle&#10;Ticker Line&#10;---&#10;Next Slide Title&#10;Next Slide Subtitle&#10;Next Slide Ticker"></textarea>
+                </div>
+                <div class="control-group">
+                    <label>Slide Media (Select up to 5 files - one per slide)</label>
+                    <input type="file" id="mediaUpload" multiple accept="image/*,video/*">
+                    <div class="media-file-list" id="mediaFileList"></div>
+                </div>
+                <button class="broadcast-btn" onclick="saveAndBroadcastSet()">💾 Save & Sync to Display</button>
+            </fieldset>
+        </div>
+    </div>
+
+    <script>
+    // --- BROADCAST CHANNEL SETUP ---
+    const broadcastChannel = new BroadcastChannel('broadcast_control');
+    let displayConnected = false;
+
+    // --- STATE & GLOBAL VARS ---
+    let newsSets = [];
+    let activeEditorSet = 0;
+    let transitionVideoSrc = '';
+    let transitionWipePoint = 0.5;
+
+    // --- THEME DEFINITIONS ---
+    const themes = {
+        blue: {
+            '--primary-color': '#0078D4',
+            '--dark-bg-1': '#1a2333',
+            '--dark-bg-2': '#111827',
+            '--border-color': '#005a9e',
+            '--text-color': '#ffffff',
+            '--logo-text-color': '#ffffff'
+        },
+        red: {
+            '--primary-color': '#c41e3a',
+            '--dark-bg-1': '#1e1e1e',
+            '--dark-bg-2': '#121212',
+            '--border-color': '#ff1744',
+            '--text-color': '#ffffff',
+            '--logo-text-color': '#ffffff'
+        },
+        tech: {
+            '--primary-color': '#00f2ea',
+            '--dark-bg-1': '#2d0f41',
+            '--dark-bg-2': '#1a0925',
+            '--border-color': '#8c1eff',
+            '--text-color': '#ffffff',
+            '--logo-text-color': '#1a0925'
+        },
+        light: {
+            '--primary-color': '#0078D4',
+            '--dark-bg-1': '#e1e1e1',
+            '--dark-bg-2': '#f5f5f5',
+            '--border-color': '#005a9e',
+            '--text-color': '#111827',
+            '--logo-text-color': '#ffffff'
+        }
+    };
+
+    // --- DOM ELEMENT CACHE ---
+    const DOMElements = {
+        rundownListUI: document.getElementById('rundownListUI'),
+        currentSetId: document.getElementById('currentSetId'),
+        bulkTextEditor: document.getElementById('bulkTextEditor'),
+        mediaUpload: document.getElementById('mediaUpload'),
+        mediaFileList: document.getElementById('mediaFileList'),
+        slideDurationInput: document.getElementById('slideDuration'),
+        layoutSplit: document.getElementById('layoutSplit'),
+        themeSelector: document.getElementById('themeSelector'),
+        headerBgUpload: document.getElementById('headerBgUpload'),
+        tickerBgUpload: document.getElementById('tickerBgUpload'),
+        transitionVideoUpload: document.getElementById('transitionVideoUpload'),
+        wipePoint: document.getElementById('wipePoint'),
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText')
+    };
+
+    // --- INITIALIZATION ---
+    function initialize() {
+        // Create 10 sets with 5 slides each
+        for (let i = 0; i < 10; i++) {
+            const slides = Array.from({ length: 5 }, (_, j) => ({
+                headerTitle: `Title ${j+1}`,
+                headerSubtitle: `Subtitle for Story ${i+1}`,
+                tickerLine: `This is the ticker for slide ${j+1} of set ${i+1}.`,
+                mediaSrc: `https://picsum.photos/800/600?random=${i*5+j}`,
+                mediaName: `Default Image ${j+1}`
+            }));
+            newsSets.push({ slides });
+        }
+        
+        renderRundownList();
+        loadSetIntoEditor(0);
+        updateRangeDisplays();
+        
+        // Send ping to check for display connection
+        setInterval(() => {
+            broadcastChannel.postMessage({ type: 'PING' });
+        }, 2000);
+    }
+
+    // --- CONNECTION STATUS ---
+    function updateConnectionStatus(connected) {
+        displayConnected = connected;
+        if (connected) {
+            DOMElements.statusDot.classList.remove('disconnected');
+            DOMElements.statusText.textContent = 'Connected to Display';
+        } else {
+            DOMElements.statusDot.classList.add('disconnected');
+            DOMElements.statusText.textContent = 'Display Not Connected';
+        }
+    }
+
+    // --- RUNDOWN & EDITOR LOGIC ---
+    function renderRundownList() {
+        DOMElements.rundownListUI.innerHTML = newsSets.map((set, index) =>
+            `<li class="${index === activeEditorSet ? 'active' : ''}" data-set-index="${index}">
+                <span>Set ${index + 1} (${set.slides.length} slides)</span>
+                <button class="go-live-btn" onclick="goLive(${index}); event.stopPropagation();">GO LIVE</button>
+            </li>`
+        ).join('');
+    }
+
+    function loadSetIntoEditor(setIndex) {
+        activeEditorSet = setIndex;
+        DOMElements.currentSetId.textContent = setIndex + 1;
+        
+        const bulkText = newsSets[setIndex].slides.map(s => 
+            `${s.headerTitle}\n${s.headerSubtitle}\n${s.tickerLine}`
+        ).join('\n---\n');
+        
+        DOMElements.bulkTextEditor.value = bulkText;
+        DOMElements.mediaUpload.value = '';
+        renderMediaFileList();
+        renderRundownList();
+    }
+
+    function renderMediaFileList() {
+        DOMElements.mediaFileList.innerHTML = newsSets[activeEditorSet].slides.map((slide, i) =>
+            `<p><b>Slide ${i+1}:</b> ${slide.mediaName || 'No file selected'}</p>`
+        ).join('');
+    }
+
+    function parseAndSaveChanges() {
+        const slideBlocks = DOMElements.bulkTextEditor.value.split(/\n---\n/);
+        newsSets[activeEditorSet].slides.forEach((slide, i) => {
+            const lines = slideBlocks[i] ? slideBlocks[i].split('\n') : [];
+            slide.headerTitle = lines[0] || '';
+            slide.headerSubtitle = lines[1] || '';
+            slide.tickerLine = lines[2] || '';
+        });
+    }
+
+    function handleMediaUpload(event) {
+        const files = event.target.files;
+        for (let i = 0; i < Math.min(files.length, 5); i++) {
+            const slide = newsSets[activeEditorSet].slides[i];
+            slide.mediaSrc = URL.createObjectURL(files[i]);
+            slide.mediaName = files[i].name;
+        }
+        renderMediaFileList();
+    }
+
+    // --- BROADCAST FUNCTIONS ---
+    function broadcastFullState() {
+        const state = {
+            newsSets: newsSets,
+            slideDuration: DOMElements.slideDurationInput.value * 1000,
+            transitionVideoSrc: transitionVideoSrc,
+            transitionWipePoint: transitionWipePoint
+        };
+        
+        broadcastChannel.postMessage({
+            type: 'FULL_STATE',
+            data: state
+        });
+        
+        alert('✅ All settings synced to display!');
+    }
+
+    function saveAndBroadcastSet() {
+        parseAndSaveChanges();
+        
+        broadcastChannel.postMessage({
+            type: 'UPDATE_SET',
+            data: {
+                setIndex: activeEditorSet,
+                setData: newsSets[activeEditorSet]
+            }
+        });
+        
+        alert(`✅ Set ${activeEditorSet + 1} saved and synced!`);
+    }
+
+    function goLive(setIndex) {
+        broadcastChannel.postMessage({
+            type: 'GO_LIVE',
+            data: { setIndex }
+        });
+    }
+
+    function updateRangeDisplays() {
+        document.getElementById('layoutValue').textContent = DOMElements.layoutSplit.value + '%';
+        document.getElementById('wipeValue').textContent = DOMElements.wipePoint.value + 's';
+        document.getElementById('durationValue').textContent = DOMElements.slideDurationInput.value + 's';
+    }
+
+    // --- EVENT LISTENERS ---
+    document.addEventListener('DOMContentLoaded', initialize);
+
+    DOMElements.bulkTextEditor.addEventListener('input', parseAndSaveChanges);
+    DOMElements.mediaUpload.addEventListener('change', handleMediaUpload);
+
+    DOMElements.rundownListUI.addEventListener('click', (e) => {
+        const li = e.target.closest('li');
+        if (li && !e.target.classList.contains('go-live-btn')) {
+            const setIndex = parseInt(li.dataset.setIndex);
+            loadSetIntoEditor(setIndex);
+        }
+    });
+
+    DOMElements.layoutSplit.addEventListener('input', (e) => {
+        updateRangeDisplays();
+        broadcastChannel.postMessage({
+            type: 'UPDATE_LAYOUT',
+            data: { layoutSplit: e.target.value }
+        });
+    });
+
+    DOMElements.themeSelector.addEventListener('change', (e) => {
+        const theme = themes[e.target.value];
+        broadcastChannel.postMessage({
+            type: 'UPDATE_THEME',
+            data: { theme }
+        });
+    });
+
+    DOMElements.slideDurationInput.addEventListener('input', (e) => {
+        updateRangeDisplays();
+        broadcastChannel.postMessage({
+            type: 'UPDATE_SLIDE_DURATION',
+            data: { duration: e.target.value * 1000 }
+        });
+    });
+
+    DOMElements.wipePoint.addEventListener('input', (e) => {
+        updateRangeDisplays();
+        transitionWipePoint = parseFloat(e.target.value);
+    });
+
+    DOMElements.headerBgUpload.addEventListener('change', (e) => {
+        if (e.target.files[0]) {
+            const src = URL.createObjectURL(e.target.files[0]);
+            broadcastChannel.postMessage({
+                type: 'UPDATE_HEADER_BG',
+                data: { src }
+            });
+        }
+    });
+
+    DOMElements.tickerBgUpload.addEventListener('change', (e) => {
+        if (e.target.files[0]) {
+            const src = URL.createObjectURL(e.target.files[0]);
+            broadcastChannel.postMessage({
+                type: 'UPDATE_TICKER_BG',
+                data: { src }
+            });
+        }
+    });
+
+    DOMElements.transitionVideoUpload.addEventListener('change', (e) => {
+        if (e.target.files[0]) {
+            transitionVideoSrc = URL.createObjectURL(e.target.files[0]);
+            broadcastChannel.postMessage({
+                type: 'UPDATE_TRANSITION_VIDEO',
+                data: {
+                    src: transitionVideoSrc,
+                    wipePoint: transitionWipePoint
+                }
+            });
+        }
+    });
+
+    // --- BROADCAST CHANNEL MESSAGE HANDLER ---
+    broadcastChannel.onmessage = (event) => {
+        const { type } = event.data;
+        
+        if (type === 'PONG') {
+            updateConnectionStatus(true);
+        } else if (type === 'REQUEST_STATE') {
+            // Display is requesting initial state
+            broadcastFullState();
+        }
+    };
+
+    // Check connection status
+    let connectionCheckTimeout;
+    function checkConnection() {
+        clearTimeout(connectionCheckTimeout);
+        connectionCheckTimeout = setTimeout(() => {
+            updateConnectionStatus(false);
+        }, 3000);
+    }
+    
+    setInterval(checkConnection, 3000);
+    updateConnectionStatus(false);
+    </script>
+</body>
+</html>
